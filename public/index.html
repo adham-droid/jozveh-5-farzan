@@ -6395,8 +6395,6 @@
       }
     };
 
-    window.addEventListener('DOMContentLoaded', () => {
-  
     const CloudSync = {
       isRemote: location.protocol === 'http:' || location.protocol === 'https:',
       token: '',
@@ -6437,8 +6435,8 @@
           return;
         }
         this.token = saved;
-        const ok = await this.pullFromServer(saved);
-        if (!ok) {
+        const res = await this.pullFromServer(saved, false);
+        if (!res.ok) {
           this.showLogin(true);
         }
       },
@@ -6448,12 +6446,24 @@
         const err = document.getElementById('cloud-login-error');
         const btn = document.getElementById('cloud-login-btn');
         const val = (inp ? inp.value : '').trim();
-        if (!val) return;
+        if (!val) {
+          if (err) {
+            err.textContent = 'لطفاً رمز ورود را وارد کنید.';
+            err.classList.remove('hidden');
+          }
+          return;
+        }
         if (err) err.classList.add('hidden');
-        if (btn) btn.textContent = '⏳ در حال بررسی...';
-        const ok = await this.pullFromServer(val);
-        if (btn) btn.textContent = '🔓 ورود و همگام‌سازی';
-        if (ok) {
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '⏳ در حال بررسی...';
+        }
+        const res = await this.pullFromServer(val, true);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🔓 ورود و همگام‌سازی';
+        }
+        if (res.ok) {
           this.setToken(val);
           this.showLogin(false);
           if (typeof app !== 'undefined') {
@@ -6465,29 +6475,41 @@
             app.showStarToast(1, '☁️ اطلاعات با سرور همگام شد!');
           }
         } else {
-          if (err) err.classList.remove('hidden');
+          if (err) {
+            err.textContent = res.message || 'رمز ورود اشتباه است.';
+            err.classList.remove('hidden');
+          }
         }
       },
 
-      async pullFromServer(token) {
+      async pullFromServer(token, strictMode) {
         try {
           const res = await fetch('/api/state', {
             method: 'GET',
             headers: { 'X-App-Token': token }
           });
-          if (res.status === 401 || res.status === 403) return false;
-          if (!res.ok) return true; // سرور موقتاً در دسترس نیست -> ادامه آفلاین
+          if (res.status === 401 || res.status === 403) {
+            return { ok: false, message: 'رمز ورود اشتباه است.' };
+          }
+          if (!res.ok) {
+            if (strictMode) {
+              return { ok: false, message: `خطای سرور (کد ${res.status})` };
+            }
+            return { ok: true };
+          }
           const data = await res.json();
           if (data && typeof data === 'object' && Object.keys(data).length > 0) {
             localStorage.setItem('farzan_jozveh_progress_v5', JSON.stringify(data));
           } else {
-            // اولین ورود روی سرور: اگر اطلاعات محلی هست به سرور بفرست
             const localRaw = localStorage.getItem('farzan_jozveh_progress_v5');
-            if (localRaw) this.pushToServer(localRaw, token);
+            if (localRaw) await this.pushToServer(localRaw, token);
           }
-          return true;
+          return { ok: true };
         } catch (e) {
-          return true; // حالت آفلاین
+          if (strictMode) {
+            return { ok: false, message: 'ارتباط با سرور برقرار نشد.' };
+          }
+          return { ok: true };
         }
       },
 
@@ -6512,11 +6534,12 @@
         } catch (e) {}
       }
     };
+    window.CloudSync = CloudSync;
 
+    window.addEventListener('DOMContentLoaded', () => {
     app.init();
     CloudSync.boot();
     });
   </script>
 </body>
 </html>
-
