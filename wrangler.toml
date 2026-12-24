@@ -1,7 +1,1 @@
-name = "jozveh-5-farzan"
-compatibility_date = "2026-12-17"
-pages_build_output_dir = "."
 
-[[kv_namespaces]]
-binding = "FARZAN_KV"
-id = "eb848ac4df3547338b7f006f6ba0317e"
