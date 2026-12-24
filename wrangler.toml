@@ -1,0 +1,11 @@
+name = "jozveh-5-farzan"
+main = "worker.js"
+compatibility_date = "2026-12-17"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[kv_namespaces]]
+binding = "FARZAN_KV"
+id = "eb848ac4df3547338b7f006f6ba0317e"
