@@ -158,6 +158,13 @@
           <span class="hidden lg:inline">تست صدا</span>
         </button>
 
+        <div id="header-user-pill" class="hidden items-center gap-1.5 bg-indigo-50 border border-indigo-200 px-2.5 py-1.5 rounded-2xl text-xs">
+          <span class="font-extrabold text-indigo-800 truncate max-w-[90px] sm:max-w-[130px]" id="header-user-name">👤 دانش‌آموز</span>
+          <button onclick="CloudSync.logout()" title="خروج یا تغییر کاربر" class="text-[10px] font-bold px-2 py-0.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 transition">
+            خروج
+          </button>
+        </div>
+
         <button onclick="app.toggleSound()" id="sound-btn" title="تغییر وضعیت صدا" class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-lg transition active:scale-95">
           🔊
         </button>
@@ -209,17 +216,62 @@
   </div>
 
 
-  <!-- صفحه ورود ابری (برای همگام‌سازی خودکار روی چابکان) -->
+  <!-- صفحه ورود و ثبت‌نام چندکاربره (فرزان و دوستان) -->
   <div id="cloud-login-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-indigo-100 text-center animate-pop">
       <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 text-white flex items-center justify-center text-3xl shadow-md">🎓</div>
-      <h2 class="text-lg font-black text-slate-800 mb-1">ورود به همیار آموزشی فرزان</h2>
-      <p class="text-xs text-slate-500 mb-4 leading-relaxed">برای ذخیره خودکار ستاره‌ها و پیشرفت بین گوشی و کامپیوتر، رمز ورود را وارد کنید.</p>
-      <input id="cloud-token-input" type="password" placeholder="رمز ورود..." class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-center text-sm font-black tracking-wider outline-none focus:border-indigo-500 mb-2" onkeydown="if(event.key==='Enter') CloudSync.submitLogin()" />
-      <div id="cloud-login-error" class="hidden text-xs font-bold text-rose-600 mb-3">رمز ورود اشتباه است یا ارتباط با سرور برقرار نشد.</div>
-      <button id="cloud-login-btn" onclick="CloudSync.submitLogin()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-black shadow-md transition active:scale-95">
-        🔓 ورود و همگام‌سازی
-      </button>
+      <h2 class="text-lg font-black text-slate-800 mb-1">همیار آموزشی پایه پنجم</h2>
+      <p class="text-xs text-slate-500 mb-4 leading-relaxed">هر دانش‌آموز با حساب خودش وارد می‌شود تا ستاره‌ها، آزمون‌ها و دروسش جداگانه ذخیره شود.</p>
+
+      <!-- تب‌های ورود و ثبت‌نام -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl mb-4 text-xs font-extrabold">
+        <button id="auth-tab-login" type="button" onclick="CloudSync.switchAuthTab('login')" class="py-2 rounded-xl bg-white text-indigo-700 shadow-xs transition">
+          🔑 ورود دانش‌آموز
+        </button>
+        <button id="auth-tab-register" type="button" onclick="CloudSync.switchAuthTab('register')" class="py-2 rounded-xl text-slate-600 hover:text-slate-800 transition">
+          ✨ ثبت‌نام دوست جدید
+        </button>
+      </div>
+
+      <!-- فرم ورود -->
+      <div id="auth-form-login" class="space-y-2.5 text-right">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">نام کاربری</label>
+          <input id="cloud-user-input" type="text" autocomplete="username" placeholder="مثلاً farzan یا نام کاربری خودت" class="w-full rounded-2xl border border-slate-300 px-4 py-2.5 text-center text-sm font-bold outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter') document.getElementById('cloud-token-input').focus()" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">رمز عبور</label>
+          <input id="cloud-token-input" type="password" autocomplete="current-password" placeholder="رمز ورود..." class="w-full rounded-2xl border border-slate-300 px-4 py-2.5 text-center text-sm font-black tracking-wider outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter') CloudSync.submitLogin()" />
+        </div>
+        <div id="cloud-login-error" class="hidden text-xs font-bold text-rose-600 text-center pt-1"></div>
+        <button id="cloud-login-btn" type="button" onclick="CloudSync.submitLogin()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-black shadow-md transition active:scale-95 mt-1">
+          🔓 ورود و همگام‌سازی
+        </button>
+      </div>
+
+      <!-- فرم ثبت‌نام دوست جدید -->
+      <div id="auth-form-register" class="hidden space-y-2.5 text-right">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">نام و نام خانوادگی (یا اسم کوچک)</label>
+          <input id="reg-name-input" type="text" placeholder="مثلاً امیرعلی رضایی" class="w-full rounded-2xl border border-slate-300 px-4 py-2.5 text-center text-sm font-bold outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">نام کاربری دلخواه (برای ورودهای بعدی)</label>
+          <input id="reg-user-input" type="text" placeholder="مثلاً amir (بدون فاصله)" class="w-full rounded-2xl border border-slate-300 px-4 py-2.5 text-center text-sm font-bold outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">رمز عبور دلخواه (حداقل ۴ حرف یا عدد)</label>
+          <input id="reg-pass-input" type="password" placeholder="رمز دلخواه..." class="w-full rounded-2xl border border-slate-300 px-4 py-2.5 text-center text-sm font-black tracking-wider outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter') CloudSync.submitRegister()" />
+        </div>
+        <div id="reg-invite-wrap" class="hidden">
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">کد دعوت کلاس</label>
+          <input id="reg-invite-input" type="text" placeholder="کد دعوت را وارد کنید..." class="w-full rounded-2xl border border-slate-300 px-4 py-2.5 text-center text-sm font-bold outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter') CloudSync.submitRegister()" />
+        </div>
+        <div id="cloud-reg-error" class="hidden text-xs font-bold text-rose-600 text-center pt-1"></div>
+        <button id="cloud-reg-btn" type="button" onclick="CloudSync.submitRegister()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-md transition active:scale-95 mt-1">
+          ✨ ساخت حساب و شروع یادگیری
+        </button>
+      </div>
     </div>
   </div>
 
@@ -3484,11 +3536,46 @@
         this.render();
       },
 
+      getProgressStorageKey() {
+        const u = (typeof CloudSync !== 'undefined' && CloudSync.username) ? CloudSync.username : 'farzan';
+        return 'farzan_jozveh_progress_v5_' + u;
+      },
+
+      resetProgressState() {
+        this.state.xp = 0;
+        this.state.learnedNewCount = 0;
+        this.state.bestSkyScore = 0;
+        this.state.bestTfScore = 0;
+        this.state.completedLessons = {};
+        this.state.passedLessons = {};
+        this.state.passedLessonsConfigured = false;
+        this.state.parentPin = '1234';
+        this.state.parentUnlockedUntil = 0;
+        this.state.dailyStats = { date: '', cards: 0, practice: 0, quizzes: 0, games: 0 };
+        this.state.quizHistory = [];
+        this.state.unknownMarkedAt = {};
+        this.state.lastQuizUnlockStatus = null;
+        this.state.studiedNotes = {};
+        this.state.masteredCards = {};
+        this.state.unknownCards = {};
+        this.state.unknownQuestions = {};
+        this.state.mistakes = [];
+        this.state.customQuestions = [];
+      },
+
       loadProgress() {
+        this.resetProgressState();
         try {
-          const raw = localStorage.getItem('farzan_jozveh_progress_v5')
-            || localStorage.getItem('farzan_jozveh_progress_v4')
-            || localStorage.getItem('farzan_jozveh_progress_v3');
+          const key = this.getProgressStorageKey();
+          const u = (typeof CloudSync !== 'undefined' && CloudSync.username) ? CloudSync.username : 'farzan';
+          let raw = localStorage.getItem(key);
+          if (!raw && u === 'farzan') {
+            raw = localStorage.getItem('farzan_jozveh_progress_v5')
+              || localStorage.getItem('farzan_jozveh_progress_v4')
+              || localStorage.getItem('farzan_jozveh_progress_v3');
+            if (raw) localStorage.setItem(key, raw);
+          }
+          if (raw) {
           if (raw) {
             const data = JSON.parse(raw);
             this.state.xp = data.xp || 0;
@@ -3533,7 +3620,7 @@
             mistakes: this.state.mistakes.slice(0, 100),
             customQuestions: this.state.customQuestions
           });
-          localStorage.setItem('farzan_jozveh_progress_v5', __serialized);
+          localStorage.setItem(this.getProgressStorageKey(), __serialized);
           if (typeof CloudSync !== 'undefined') CloudSync.schedulePush(__serialized);
         } catch (e) {}
         this.updateHeader();
@@ -6397,17 +6484,103 @@
 
     const CloudSync = {
       isRemote: location.protocol === 'http:' || location.protocol === 'https:',
+      username: '',
+      displayName: '',
       token: '',
       saveTimer: null,
       initialized: false,
+      requireInvite: false,
 
-      getToken() {
-        try { return localStorage.getItem('farzan_cloud_token') || ''; } catch (e) { return ''; }
+      normalizeUser(u) {
+        return String(u || '').trim().toLowerCase().replace(/\s+/g, '_');
       },
 
-      setToken(t) {
-        this.token = t;
-        try { localStorage.setItem('farzan_cloud_token', t); } catch (e) {}
+      getSession() {
+        try {
+          const raw = localStorage.getItem('farzan_cloud_session_v1');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.username && parsed.token) return parsed;
+          }
+          // مهاجرت خودکار از نسخه تک‌کاربره قبلی برای فرزان
+          const legacyToken = localStorage.getItem('farzan_cloud_token');
+          if (legacyToken) {
+            const migrated = { username: 'farzan', displayName: 'محمد فرزان', token: legacyToken };
+            localStorage.setItem('farzan_cloud_session_v1', JSON.stringify(migrated));
+            return migrated;
+          }
+        } catch (e) {}
+        return null;
+      },
+
+      setSession(username, displayName, token) {
+        this.username = this.normalizeUser(username);
+        this.displayName = (displayName || username || '').trim();
+        this.token = token;
+        try {
+          localStorage.setItem('farzan_cloud_session_v1', JSON.stringify({
+            username: this.username,
+            displayName: this.displayName,
+            token: this.token
+          }));
+        } catch (e) {}
+        this.updateUserBadge();
+      },
+
+      clearSession() {
+        this.username = '';
+        this.displayName = '';
+        this.token = '';
+        try {
+          localStorage.removeItem('farzan_cloud_session_v1');
+          localStorage.removeItem('farzan_cloud_token');
+        } catch (e) {}
+        this.updateUserBadge();
+      },
+
+      updateUserBadge() {
+        const pill = document.getElementById('header-user-pill');
+        const nameEl = document.getElementById('header-user-name');
+        if (!pill || !nameEl) return;
+        if (this.username) {
+          nameEl.textContent = '👤 ' + (this.displayName || this.username);
+          pill.classList.remove('hidden');
+          pill.classList.add('flex');
+        } else {
+          pill.classList.add('hidden');
+          pill.classList.remove('flex');
+        }
+      },
+
+      switchAuthTab(tab) {
+        const tLogin = document.getElementById('auth-tab-login');
+        const tReg = document.getElementById('auth-tab-register');
+        const fLogin = document.getElementById('auth-form-login');
+        const fReg = document.getElementById('auth-form-register');
+        const eLogin = document.getElementById('cloud-login-error');
+        const eReg = document.getElementById('cloud-reg-error');
+        if (eLogin) eLogin.classList.add('hidden');
+        if (eReg) eReg.classList.add('hidden');
+
+        if (tab === 'register') {
+          if (tReg) tReg.className = 'py-2 rounded-xl bg-white text-emerald-700 shadow-xs transition';
+          if (tLogin) tLogin.className = 'py-2 rounded-xl text-slate-600 hover:text-slate-800 transition';
+          if (fLogin) fLogin.classList.add('hidden');
+          if (fReg) fReg.classList.remove('hidden');
+          setTimeout(() => {
+            const el = document.getElementById('reg-name-input');
+            if (el) el.focus();
+          }, 60);
+        } else {
+          if (tLogin) tLogin.className = 'py-2 rounded-xl bg-white text-indigo-700 shadow-xs transition';
+          if (tReg) tReg.className = 'py-2 rounded-xl text-slate-600 hover:text-slate-800 transition';
+          if (fReg) fReg.classList.add('hidden');
+          if (fLogin) fLogin.classList.remove('hidden');
+          setTimeout(() => {
+            const el = document.getElementById('cloud-user-input');
+            if (el) el.focus();
+          }, 60);
+        }
       },
 
       showLogin(show) {
@@ -6416,80 +6589,229 @@
         if (show) {
           el.classList.remove('hidden');
           el.classList.add('flex');
-          setTimeout(() => {
-            const inp = document.getElementById('cloud-token-input');
-            if (inp) inp.focus();
-          }, 80);
+          this.switchAuthTab('login');
         } else {
           el.classList.add('hidden');
           el.classList.remove('flex');
         }
       },
 
+      logout() {
+        clearTimeout(this.saveTimer);
+        this.clearSession();
+        if (typeof app !== 'undefined') {
+          app.resetProgressState();
+          app.state.view = 'home';
+          app.updateHeader();
+          app.render();
+        }
+        this.showLogin(true);
+      },
+
+      async fetchConfig() {
+        try {
+          const res = await fetch('/api/config');
+          if (res.ok) {
+            const cfg = await res.json();
+            this.requireInvite = !!cfg.requireInvite;
+            const wrap = document.getElementById('reg-invite-wrap');
+            if (wrap) {
+              if (this.requireInvite) wrap.classList.remove('hidden');
+              else wrap.classList.add('hidden');
+            }
+          }
+        } catch (e) {}
+      },
+
       async boot() {
         if (!this.isRemote || this.initialized) return;
         this.initialized = true;
-        const saved = this.getToken();
-        if (!saved) {
+        this.fetchConfig();
+        const session = this.getSession();
+        if (!session) {
           this.showLogin(true);
           return;
         }
-        this.token = saved;
-        const res = await this.pullFromServer(saved, false);
+        this.username = this.normalizeUser(session.username);
+        this.displayName = session.displayName || this.username;
+        this.token = session.token;
+        this.updateUserBadge();
+
+        if (typeof app !== 'undefined') {
+          app.loadProgress();
+          if (!app.state.passedLessonsConfigured) app.state.view = 'passed-setup';
+          else if (app.state.view === 'passed-setup') app.state.view = 'home';
+          app.updateHeader();
+          app.render();
+        }
+
+        const res = await this.pullFromServer(this.username, this.token, false);
         if (!res.ok) {
           this.showLogin(true);
+        } else if (typeof app !== 'undefined') {
+          app.loadProgress();
+          if (!app.state.passedLessonsConfigured) app.state.view = 'passed-setup';
+          else if (app.state.view === 'passed-setup') app.state.view = 'home';
+          app.updateHeader();
+          app.render();
         }
       },
 
       async submitLogin() {
-        const inp = document.getElementById('cloud-token-input');
+        const userInp = document.getElementById('cloud-user-input');
+        const passInp = document.getElementById('cloud-token-input');
         const err = document.getElementById('cloud-login-error');
         const btn = document.getElementById('cloud-login-btn');
-        const val = (inp ? inp.value : '').trim();
-        if (!val) {
+
+        const username = this.normalizeUser(userInp ? userInp.value : '');
+        const password = (passInp ? passInp.value : '').trim();
+
+        if (!username || !password) {
           if (err) {
-            err.textContent = 'لطفاً رمز ورود را وارد کنید.';
+            err.textContent = 'لطفاً نام کاربری و رمز عبور را وارد کنید.';
             err.classList.remove('hidden');
           }
           return;
         }
+
         if (err) err.classList.add('hidden');
         if (btn) {
           btn.disabled = true;
           btn.textContent = '⏳ در حال بررسی...';
         }
-        const res = await this.pullFromServer(val, true);
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = '🔓 ورود و همگام‌سازی';
-        }
-        if (res.ok) {
-          this.setToken(val);
+
+        try {
+          const loginRes = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+          });
+          const loginData = await loginRes.json().catch(() => ({}));
+
+          if (!loginRes.ok || !loginData.ok) {
+            if (err) {
+              err.textContent = loginData.error || 'نام کاربری یا رمز عبور اشتباه است.';
+              err.classList.remove('hidden');
+            }
+            return;
+          }
+
+          this.setSession(loginData.username, loginData.displayName, password);
+          await this.pullFromServer(this.username, this.token, true);
           this.showLogin(false);
+
           if (typeof app !== 'undefined') {
             app.loadProgress();
             if (!app.state.passedLessonsConfigured) app.state.view = 'passed-setup';
             else if (app.state.view === 'passed-setup') app.state.view = 'home';
             app.updateHeader();
             app.render();
-            app.showStarToast(1, '☁️ اطلاعات با سرور همگام شد!');
+            app.showStarToast(1, `👋 خوش آمدی ${this.displayName}! اطلاعات همگام شد.`);
           }
-        } else {
+        } catch (e) {
           if (err) {
-            err.textContent = res.message || 'رمز ورود اشتباه است.';
+            err.textContent = 'ارتباط با سرور برقرار نشد.';
             err.classList.remove('hidden');
+          }
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '🔓 ورود و همگام‌سازی';
           }
         }
       },
 
-      async pullFromServer(token, strictMode) {
+      async submitRegister() {
+        const nameInp = document.getElementById('reg-name-input');
+        const userInp = document.getElementById('reg-user-input');
+        const passInp = document.getElementById('reg-pass-input');
+        const invInp = document.getElementById('reg-invite-input');
+        const err = document.getElementById('cloud-reg-error');
+        const btn = document.getElementById('cloud-reg-btn');
+
+        const displayName = (nameInp ? nameInp.value : '').trim();
+        const username = this.normalizeUser(userInp ? userInp.value : '');
+        const password = (passInp ? passInp.value : '').trim();
+        const inviteCode = (invInp ? invInp.value : '').trim();
+
+        if (!displayName || displayName.length < 2) {
+          if (err) {
+            err.textContent = 'لطفاً نام خودت را وارد کن (حداقل ۲ حرف).';
+            err.classList.remove('hidden');
+          }
+          return;
+        }
+        if (!username || username.length < 2) {
+          if (err) {
+            err.textContent = 'لطفاً یک نام کاربری معتبر وارد کن (حداقل ۲ حرف).';
+            err.classList.remove('hidden');
+          }
+          return;
+        }
+        if (!password || password.length < 4) {
+          if (err) {
+            err.textContent = 'رمز عبور باید حداقل ۴ کاراکتر باشد.';
+            err.classList.remove('hidden');
+          }
+          return;
+        }
+
+        if (err) err.classList.add('hidden');
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '⏳ در حال ساخت حساب...';
+        }
+
+        try {
+          const regRes = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ displayName, username, password, inviteCode })
+          });
+          const regData = await regRes.json().catch(() => ({}));
+
+          if (!regRes.ok || !regData.ok) {
+            if (err) {
+              err.textContent = regData.error || 'خطا در ثبت‌نام. دوباره تلاش کنید.';
+              err.classList.remove('hidden');
+            }
+            return;
+          }
+
+          this.setSession(regData.username, regData.displayName, password);
+          this.showLogin(false);
+
+          if (typeof app !== 'undefined') {
+            app.loadProgress();
+            app.state.view = 'passed-setup';
+            app.updateHeader();
+            app.render();
+            app.showStarToast(2, `🎉 حساب ${this.displayName} ساخته شد! خوش آمدی!`);
+          }
+        } catch (e) {
+          if (err) {
+            err.textContent = 'ارتباط با سرور برقرار نشد.';
+            err.classList.remove('hidden');
+          }
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '✨ ساخت حساب و شروع یادگیری';
+          }
+        }
+      },
+
+      async pullFromServer(username, token, strictMode) {
         try {
           const res = await fetch('/api/state', {
             method: 'GET',
-            headers: { 'X-App-Token': token }
+            headers: {
+              'X-App-User': username,
+              'X-App-Token': token
+            }
           });
           if (res.status === 401 || res.status === 403) {
-            return { ok: false, message: 'رمز ورود اشتباه است.' };
+            return { ok: false, message: 'نام کاربری یا رمز عبور اشتباه است.' };
           }
           if (!res.ok) {
             if (strictMode) {
@@ -6498,11 +6820,12 @@
             return { ok: true };
           }
           const data = await res.json();
+          const storageKey = 'farzan_jozveh_progress_v5_' + username;
           if (data && typeof data === 'object' && Object.keys(data).length > 0) {
-            localStorage.setItem('farzan_jozveh_progress_v5', JSON.stringify(data));
+            localStorage.setItem(storageKey, JSON.stringify(data));
           } else {
-            const localRaw = localStorage.getItem('farzan_jozveh_progress_v5');
-            if (localRaw) await this.pushToServer(localRaw, token);
+            const localRaw = localStorage.getItem(storageKey);
+            if (localRaw) await this.pushToServer(localRaw, username, token);
           }
           return { ok: true };
         } catch (e) {
@@ -6514,19 +6837,20 @@
       },
 
       schedulePush(rawJson) {
-        if (!this.isRemote || !this.token) return;
+        if (!this.isRemote || !this.token || !this.username) return;
         clearTimeout(this.saveTimer);
         this.saveTimer = setTimeout(() => {
-          this.pushToServer(rawJson, this.token);
+          this.pushToServer(rawJson, this.username, this.token);
         }, 600);
       },
 
-      async pushToServer(rawJson, token) {
+      async pushToServer(rawJson, username, token) {
         try {
           await fetch('/api/state', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
+              'X-App-User': username,
               'X-App-Token': token
             },
             body: rawJson
@@ -6537,8 +6861,8 @@
     window.CloudSync = CloudSync;
 
     window.addEventListener('DOMContentLoaded', () => {
-    app.init();
-    CloudSync.boot();
+      app.init();
+      CloudSync.boot();
     });
   </script>
 </body>
