@@ -28,7 +28,6 @@ async function authenticateUser(rawUser, rawPass, env) {
   const password = String(rawPass || "").trim();
   if (!username || !password) return null;
 
-  // حساب اصلی فرزان (با حفظ کامل اطلاعات قبلی روی farzan_progress_v1)
   if (username === "farzan") {
     const mainToken = (env.APP_TOKEN || "farzan1405").trim();
     if (password === mainToken) {
@@ -60,12 +59,12 @@ async function authenticateUser(rawUser, rawPass, env) {
 }
 
 function patchHtmlForMultiUserAndLessons(html) {
-  // ۱. رفع خطای نحوی احتمالی در loadProgress
+  // رفع خطای نحوی احتمالی در loadProgress
   html = html.replace(/if\s*\(\s*raw\s*\)\s*\{\s*if\s*\(\s*raw\s*\)\s*\{/g, "if (raw) {");
 
-  // ۲. خنثی کردن تیتر پیش‌فرض تا نام کاربر فعال جایگزین شود
+  // خنثی کردن تیترهای ثابت اولیه
   html = html.replace(
-    "<title>همیار آموزشی فرزان | معلم سخنگو و زنگ آزاد با آموزش</title>",
+    /<title>[^<]*<\/title>/,
     "<title>همیار آموزشی پایه پنجم | معلم سخنگو و زنگ آزاد با آموزش</title>"
   );
   html = html.replace(
@@ -77,50 +76,106 @@ function patchHtmlForMultiUserAndLessons(html) {
     "معلم در حال خواندن متن..."
   );
 
-  // ۳. جایگزینی تمام نام‌های ثابت «محمد فرزان» و «فرزان» در قالب‌های رابط کاربری با نام دانش‌آموز فعال
-  html = html.replace(
-    "'سلام محمد فرزان - الان مکث دو ثانیه‌ای خط تیره را امتحان می‌کنیم - فقط صورت سوال خوانده می‌شود و گزینه‌ها خوانده نمی‌شود.'",
-    "`سلام ${this.getStudentName()} - الان مکث دو ثانیه‌ای خط تیره را امتحان می‌کنیم - فقط صورت سوال خوانده می‌شود و گزینه‌ها خوانده نمی‌شود.`"
-  );
-  html = html.replace(
-    "'تمام ستاره‌ها، دروس گذرانده‌شده و سوابق محمد فرزان با موفقیت بازیابی شدند!'",
-    "`تمام ستاره‌ها، دروس گذرانده‌شده و سوابق ${this.getStudentName()} با موفقیت بازیابی شدند!`"
-  );
-  html = html.replace(/آفرین محمد فرزان!/g, "آفرین ${this.getStudentName()}!");
-  html = html.replace(/سلام محمد فرزان!/g, "سلام ${this.getStudentName()}!");
-  html = html.replace(/مأموریت امروز محمد فرزان/g, "مأموریت امروز ${this.getStudentName()}");
-  html = html.replace(
-    "'🌟 آفرین محمد فرزان! کاملاً درست بود.'",
-    "`🌟 آفرین ${this.getStudentName()}! کاملاً درست بود.`"
-  );
-  html = html.replace(/خسته نباشی محمد فرزان!/g, "خسته نباشی ${this.getStudentName()}!");
-  html = html.replace(/پاسخ محمد فرزان به صورت خودکار/g, "پاسخ ${this.getStudentName()} به صورت خودکار");
-  html = html.replace(/شهربازی آموزش محمد فرزان/g, "شهربازی آموزش ${this.getStudentName()}");
-  html = html.replace(/آفرین فرزان!/g, "آفرین ${this.getStudentFirstName()}!");
-  html = html.replace(/تعیین دروس تدریس و گذرانده‌شده محمد فرزان/g, "تعیین دروس تدریس و گذرانده‌شده ${this.getStudentName()}");
-  html = html.replace(/گزارش فعالیت امروز فرزان/g, "گزارش فعالیت امروز ${this.getStudentName()}");
-  html = html.replace(/پاسخ فرزان:/g, "پاسخ ${this.getStudentFirstName()}:");
-
-  // ۴. افزودن منطق نام پویا و نمایش متمایز دروس سپری‌شده (سبز) و قفل (نارنجی) داخل هر کتاب
+  // اسکریپت جامع جایگزینی زنده نام کاربر فعال + نمایش واضح دروس سپری‌شده (سبز) و قفل (نارنجی)
   const runtimePatch = `
   <script>
     (function() {
+      function getActiveNames() {
+        var fullName = '';
+        var user = '';
+        try {
+          if (typeof CloudSync !== 'undefined' && CloudSync.username) {
+            user = CloudSync.username;
+            fullName = (CloudSync.displayName || CloudSync.username || '').trim();
+          } else {
+            var rawSess = localStorage.getItem('farzan_cloud_session_v1');
+            if (rawSess) {
+              var s = JSON.parse(rawSess);
+              if (s && s.username) {
+                user = s.username;
+                fullName = (s.displayName || s.username || '').trim();
+              }
+            }
+          }
+        } catch (e) {}
+
+        if (!fullName) {
+          fullName = (user === 'farzan') ? 'محمد فرزان' : 'دانش‌آموز';
+        }
+        var firstName = (fullName === 'محمد فرزان') ? 'فرزان' : (fullName.split(/\\s+/)[0] || fullName);
+        return { username: user, fullName: fullName, firstName: firstName };
+      }
+
+      var isApplyingNames = false;
+      function applyDynamicUserNames() {
+        if (isApplyingNames) return;
+        isApplyingNames = true;
+        try {
+          var info = getActiveNames();
+          var appTitleEl = document.getElementById('header-app-title') || document.querySelector('header h1');
+          var voiceStatusEl = document.getElementById('teacher-voice-status');
+
+          if (info.username) {
+            if (appTitleEl) appTitleEl.textContent = 'همیار آموزشی ' + info.fullName;
+            if (voiceStatusEl && voiceStatusEl.textContent.indexOf('در حال خواندن متن') !== -1) {
+              voiceStatusEl.textContent = 'معلم در حال خواندن متن برای ' + info.fullName + '...';
+            }
+            document.title = 'همیار آموزشی ' + info.fullName + ' | معلم سخنگو و زنگ آزاد با آموزش';
+          } else {
+            if (appTitleEl) appTitleEl.textContent = 'همیار آموزشی پایه پنجم';
+            document.title = 'همیار آموزشی پایه پنجم | معلم سخنگو و زنگ آزاد با آموزش';
+          }
+
+          if (info.username && info.username !== 'farzan') {
+            var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+            var node;
+            while ((node = walker.nextNode())) {
+              var val = node.nodeValue;
+              if (val && val.indexOf('فرزان') !== -1) {
+                var parentTag = node.parentNode && node.parentNode.nodeName;
+                if (parentTag === 'SCRIPT' || parentTag === 'STYLE') continue;
+                var updated = val
+                  .replace(/محمد فرزان/g, info.fullName)
+                  .replace(/فرزان/g, info.firstName);
+                if (updated !== val) {
+                  node.nodeValue = updated;
+                }
+              }
+            }
+            var inputs = document.querySelectorAll('input[placeholder], textarea[placeholder]');
+            for (var i = 0; i < inputs.length; i++) {
+              var ph = inputs[i].getAttribute('placeholder') || '';
+              if (ph.indexOf('فرزان') !== -1) {
+                inputs[i].setAttribute(
+                  'placeholder',
+                  ph.replace(/محمد فرزان/g, info.fullName).replace(/فرزان/g, info.firstName)
+                );
+              }
+            }
+          }
+        } finally {
+          isApplyingNames = false;
+        }
+      }
+
       if (typeof app !== 'undefined') {
         app.getStudentName = function() {
-          if (typeof CloudSync !== 'undefined' && CloudSync.displayName && CloudSync.displayName.trim()) {
-            return CloudSync.displayName.trim();
-          }
-          if (typeof CloudSync !== 'undefined' && CloudSync.username === 'farzan') {
-            return 'محمد فرزان';
-          }
-          return 'دانش‌آموز';
+          return getActiveNames().fullName;
+        };
+        app.getStudentFirstName = function() {
+          return getActiveNames().firstName;
         };
 
-        app.getStudentFirstName = function() {
-          var full = this.getStudentName();
-          if (full === 'محمد فرزان') return 'فرزان';
-          return full.split(/\\s+/)[0] || full;
-        };
+        if (typeof VoiceTeacher !== 'undefined' && VoiceTeacher.speak) {
+          var origSpeak = VoiceTeacher.speak.bind(VoiceTeacher);
+          VoiceTeacher.speak = function(text, statusLabel) {
+            var info = getActiveNames();
+            if (info.username && info.username !== 'farzan' && typeof text === 'string') {
+              text = text.replace(/محمد فرزان/g, info.fullName).replace(/فرزان/g, info.firstName);
+            }
+            return origSpeak(text, statusLabel);
+          };
+        }
 
         app.togglePassedLesson = function(lessonId) {
           var self = this;
@@ -145,7 +200,6 @@ function patchHtmlForMultiUserAndLessons(html) {
         var origRenderHome = app.renderHome.bind(app);
         app.renderHome = function() {
           var out = origRenderHome();
-          // به‌روزرسانی نوار پیشرفت هر کتاب بر اساس دروس سپری‌شده (passedLessons)
           Object.values(JOZVEH_DATA).forEach(function(subj) {
             var passedInSubj = subj.lessons.filter(function(l) { return !!app.state.passedLessons[l.id]; }).length;
             var lockedInSubj = subj.lessons.length - passedInSubj;
@@ -168,22 +222,22 @@ function patchHtmlForMultiUserAndLessons(html) {
           var passedCount = subj.lessons.filter(function(l) { return !!self.state.passedLessons[l.id]; }).length;
           var lockedCount = subj.lessons.length - passedCount;
 
-          var cardsHtml = subj.lessons.map(function(l, idx) {
+          var cardsHtml = subj.lessons.map(function(l) {
             var isPassed = !!self.state.passedLessons[l.id];
             var isQuizPassed = !!self.state.completedLessons[l.id];
             var fcCount = l.enrichedCards ? l.enrichedCards.length : l.flashcards.length;
             var prCount = l.enrichedPractice ? l.enrichedPractice.length : l.quiz.length;
 
             var cardStyle = isPassed
-              ? 'bg-emerald-50/75 border-2 border-emerald-400 shadow-sm'
-              : 'bg-amber-50/50 border-2 border-dashed border-amber-300';
+              ? 'bg-emerald-50/85 border-2 border-emerald-400 shadow-sm'
+              : 'bg-amber-50/60 border-2 border-dashed border-amber-300';
 
             var iconStyle = isPassed
               ? 'bg-emerald-600 text-white shadow-xs'
               : 'bg-amber-200 text-amber-900 border border-amber-300';
 
             var statusText = isPassed
-              ? (isQuizPassed ? '✅ سپری‌شده با قبولی در آزمون (آزاد در بازی و آزمون جامع)' : '✅ سپری‌شده (ثبت‌شده توسط والدین)')
+              ? (isQuizPassed ? '✅ سپری‌شده با قبولی در آزمون (آزاد در بازی‌ها و آزمون جامع)' : '✅ سپری‌شده (ثبت‌شده توسط والدین)')
               : '🔒 قفل در بازی‌ها و آزمون جامع — با نمره ۸۰٪ در آزمون آزاد می‌شود';
 
             return '<div class="rounded-3xl p-4 ' + cardStyle + ' hover:shadow-md transition animate-pop">' +
@@ -238,28 +292,34 @@ function patchHtmlForMultiUserAndLessons(html) {
           '</div>' +
           '<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">' + cardsHtml + '</div>';
         };
+
+        var origRender = app.render.bind(app);
+        app.render = function() {
+          origRender();
+          applyDynamicUserNames();
+        };
       }
 
       if (typeof CloudSync !== 'undefined') {
         var origUpdateBadge = CloudSync.updateUserBadge.bind(CloudSync);
         CloudSync.updateUserBadge = function() {
           origUpdateBadge();
-          var appTitleEl = document.getElementById('header-app-title') || document.querySelector('header h1');
-          var voiceStatusEl = document.getElementById('teacher-voice-status');
-          if (this.username) {
-            var fullName = (this.displayName || this.username).trim();
-            if (appTitleEl) appTitleEl.textContent = 'همیار آموزشی ' + fullName;
-            if (voiceStatusEl) voiceStatusEl.textContent = 'معلم در حال خواندن متن برای ' + fullName + '...';
-            document.title = 'همیار آموزشی ' + fullName + ' | معلم سخنگو و زنگ آزاد با آموزش';
-          } else {
-            if (appTitleEl) appTitleEl.textContent = 'همیار آموزشی پایه پنجم';
-            if (voiceStatusEl) voiceStatusEl.textContent = 'معلم در حال خواندن متن...';
-            document.title = 'همیار آموزشی پایه پنجم | معلم سخنگو و زنگ آزاد با آموزش';
-          }
+          applyDynamicUserNames();
         };
-        CloudSync.updateUserBadge();
-        if (typeof app !== 'undefined') app.render();
+        var origSetSession = CloudSync.setSession.bind(CloudSync);
+        CloudSync.setSession = function(u, d, t) {
+          origSetSession(u, d, t);
+          applyDynamicUserNames();
+        };
       }
+
+      var observer = new MutationObserver(function() {
+        applyDynamicUserNames();
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+
+      applyDynamicUserNames();
+      if (typeof app !== 'undefined') app.render();
     })();
   </script>
   `;
@@ -406,11 +466,14 @@ export default {
 
     const assetResponse = await env.ASSETS.fetch(request);
     const contentType = assetResponse.headers.get("Content-Type") || "";
-    if (contentType.includes("text/html")) {
+    const isHtmlPath = url.pathname === "/" || url.pathname.endsWith(".html");
+
+    if (contentType.includes("text/html") || isHtmlPath) {
       const rawHtml = await assetResponse.text();
       const fixedHtml = patchHtmlForMultiUserAndLessons(rawHtml);
       const newHeaders = new Headers(assetResponse.headers);
-      newHeaders.set("Cache-Control", "no-store");
+      newHeaders.set("Content-Type", "text/html; charset=utf-8");
+      newHeaders.set("Cache-Control", "no-store, no-cache, must-revalidate");
       newHeaders.delete("Content-Length");
       return new Response(fixedHtml, {
         status: assetResponse.status,
