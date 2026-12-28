@@ -1,3 +1,4 @@
+import { handleClassroom } from "./classroom.mjs";
 function jsonResponse(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
     status,
@@ -330,6 +331,14 @@ function patchHtmlForMultiUserAndLessons(html) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/classroom/v1/")) {
+      return await handleClassroom(request, env);
+    }
+    // The standalone teacher UI is not modified by legacy student-page patches.
+    if (url.pathname === "/classroom.html" || url.pathname === "/classroom-labels.js") {
+      return await env.ASSETS.fetch(request);
+    }
+
 
     if (url.pathname === "/api/config") {
       const invite = (env.INVITE_CODE || "").trim();
